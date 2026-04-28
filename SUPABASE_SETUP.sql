@@ -62,10 +62,10 @@ DROP POLICY IF EXISTS "Users can update their own profile." ON public.users;
 CREATE POLICY "Users can update their own profile." ON public.users
   FOR UPDATE USING (auth.uid() = id);
 
--- 3. Admin bisa mengelola semua (menggunakan bypass dengan security definer jika perlu, tapi policy ini cukup)
+-- 3. Admin bisa mengelola semua user
 DROP POLICY IF EXISTS "Admin bisa mengelola semua user." ON public.users;
 CREATE POLICY "Admin bisa mengelola semua user." ON public.users
-  FOR ALL USING ( (SELECT role FROM public.users WHERE id = auth.uid()) = 'admin' );
+  FOR ALL USING ( public.check_is_admin() );
 
 -- 3. Create Questions Table
 CREATE TABLE IF NOT EXISTS public.questions (

@@ -34,16 +34,16 @@ export default function ExamPlayer() {
 
     // Check if user already took it
     try {
-      const { data: existingResult, error: checkError } = await supabase
+      const { data: existingResults, error: checkError } = await supabase
         .from('results')
         .select('id')
         .eq('exam_id', examId)
         .eq('user_id', user.id)
-        .maybeSingle();
+        .limit(1);
 
       if (checkError) throw checkError;
       
-      if (existingResult) {
+      if (existingResults && existingResults.length > 0) {
         setFeedback("Anda sudah mengerjakan ujian ini.");
         setTimeout(() => navigate('/app/siswa/results'), 2000);
         return;
@@ -132,9 +132,13 @@ export default function ExamPlayer() {
 
       // Upsert answers (optional, skip if empty)
       if (answerInserts.length > 0) {
-        await supabase
-          .from('answers')
-          .upsert(answerInserts, { onConflict: 'user_id,exam_id,question_id' });
+        try {
+          await supabase
+            .from('answers')
+            .upsert(answerInserts, { onConflict: 'user_id,exam_id,question_id' });
+        } catch (ansErr) {
+          console.error('Error upserting answers:', ansErr);
+        }
       }
 
       // Upsert result
@@ -145,8 +149,8 @@ export default function ExamPlayer() {
       }, { onConflict: 'user_id,exam_id' });
 
       if (resError) {
-        console.error('Error inserting result:', resError);
-        setFeedback('Gagal mengirim hasil ujian: ' + resError.message);
+        console.error('Error upserting result:', resError);
+        setFeedback('Gagal mengirim hasil: ' + (resError.message || 'Cek koneksi/RLS'));
         setSubmitting(false);
         return;
       }

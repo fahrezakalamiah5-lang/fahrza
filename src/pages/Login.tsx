@@ -23,17 +23,18 @@ export default function Login() {
     setLoading(true);
     setError('');
 
+    const trimmedEmail = email.trim();
     try {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: trimmedEmail,
           password,
         });
         if (error) throw error;
         navigate('/app');
       } else {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: trimmedEmail,
           password,
           options: {
             data: { name }
